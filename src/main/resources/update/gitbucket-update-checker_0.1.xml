@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<changeSet>
+  <createTable tableName="UPDATE_CHECKER_RESULT">
+    <column name="SUBJECT_ID" type="varchar(100)" nullable="false"/>
+    <column name="INSTALLED_VERSION" type="varchar(100)" nullable="false"/>
+    <column name="LATEST_VERSION" type="varchar(100)" nullable="true"/>
+    <column name="RELEASE_URL" type="varchar(500)" nullable="true"/>
+    <column name="CHECKSUM_SHA256" type="varchar(100)" nullable="true"/>
+    <column name="CHECKED_AT" type="bigint" nullable="true"/>
+    <column name="ERROR_MESSAGE" type="varchar(1000)" nullable="true"/>
+  </createTable>
+
+  <addPrimaryKey constraintName="IDX_UPDATE_CHECKER_RESULT_PK" tableName="UPDATE_CHECKER_RESULT"
+                 columnNames="SUBJECT_ID"/>
+
+  <createTable tableName="UPDATE_CHECKER_SETTING">
+    <column name="NAME" type="varchar(100)" nullable="false"/>
+    <column name="SETTING_VALUE" type="varchar(4000)" nullable="true"/>
+  </createTable>
+
+  <addPrimaryKey constraintName="IDX_UPDATE_CHECKER_SETTING_PK" tableName="UPDATE_CHECKER_SETTING"
+                 columnNames="NAME"/>
+
+  <createTable tableName="UPDATE_CHECKER_REPO_OVERRIDE">
+    <column name="PLUGIN_ID" type="varchar(100)" nullable="false"/>
+    <column name="OWNER_NAME" type="varchar(100)" nullable="false"/>
+    <column name="REPOSITORY_NAME" type="varchar(100)" nullable="false"/>
+  </createTable>
+
+  <addPrimaryKey constraintName="IDX_UPDATE_CHECKER_REPO_OVERRIDE_PK" tableName="UPDATE_CHECKER_REPO_OVERRIDE"
+                 columnNames="PLUGIN_ID"/>
+</changeSet>
