@@ -1,0 +1,127 @@
+@(rows: Seq[gitbucket.updatechecker.model.SubjectRow],
+  overrides: Seq[gitbucket.updatechecker.model.RepoOverride],
+  intervalHours: Int,
+  info: Option[String],
+  error: Option[String],
+  restartInstructions: Seq[gitbucket.updatechecker.service.RestartInstructions.Instruction])(implicit context: gitbucket.core.controller.Context)
+@import gitbucket.core.view.helpers
+
+@gitbucket.core.html.main("Update checker") {
+  @gitbucket.core.admin.html.menu("updates") {
+    <h1 class="system-settings-title">Updates</h1>
+
+    @info.map { message =>
+      <div class="alert alert-info">@message</div>
+    }
+    @error.map { message =>
+      <div class="alert alert-danger">@message</div>
+    }
+
+    <form action="@context.path/admin/updates/_check" method="POST" class="pull-right">
+      <input type="submit" value="Check now" class="btn btn-default"/>
+    </form>
+    <h2>Status</h2>
+    <p class="muted">
+      GitBucket and the installed plugins are compared with the latest release (or tag)
+      of their GitHub repository.
+    </p>
+    <table class="table table-bordered">
+      <tr>
+        <th>Component</th>
+        <th>Installed</th>
+        <th>Latest</th>
+        <th>Status</th>
+        <th>Source repository</th>
+        <th>Checked</th>
+      </tr>
+      @rows.map { row =>
+        <tr>
+          <td>@row.subject.name</td>
+          <td>@row.subject.installedVersion</td>
+          <td>@row.latest.getOrElse("-")</td>
+          <td class="@row.status.cssClass">@row.status.label</td>
+          <td>
+            @row.mapping.map { mapping =>
+              <a href="https://github.com/@mapping.repository">@mapping.repository</a>
+              <span class="muted">(@mapping.source.label)</span>
+            }.getOrElse {
+              <span class="muted">unknown</span>
+            }
+          </td>
+          <td>
+            @row.result.flatMap(_.checkedAt).map { millis =>
+              @helpers.datetime(new java.util.Date(millis))
+            }.getOrElse {
+              <span class="muted">never</span>
+            }
+          </td>
+        </tr>
+        @if(row.subject.id == "gitbucket" && row.hasUpdate) {
+          <tr>
+            <td colspan="6">
+              @row.latest.map { tag =>
+                <p>
+                  Download <a href="https://github.com/gitbucket/gitbucket/releases/download/@tag/gitbucket.war">gitbucket.war</a>
+                  @row.result.flatMap(_.checksumSha256).map { sum =>
+                    <span class="muted">sha256: <code>@sum</code></span>
+                  }
+                </p>
+              }
+              <p>Replace the war file and restart GitBucket:</p>
+              <ul>
+                @restartInstructions.map { instruction =>
+                  <li><b>@instruction.platform</b>: <code>@instruction.command</code></li>
+                }
+              </ul>
+            </td>
+          </tr>
+        }
+      }
+    </table>
+
+    <hr/>
+    <h2>Settings</h2>
+    <form action="@context.path/admin/updates/settings" method="POST" class="form-inline">
+      <label for="intervalDays">Check interval (days)</label>
+      <input type="number" min="1" id="intervalDays" name="intervalDays" value="@(intervalHours / 24)"
+             class="form-control" style="width: 8em;"/>
+      <span class="muted">Minimum 1 day, default 7 days.</span>
+      <input type="submit" value="Save" class="btn btn-primary"/>
+    </form>
+
+    <hr/>
+    <h2>Plugin repositories</h2>
+    <p class="muted">
+      The repository checked for each plugin. An admin override takes precedence over the bundled list,
+      which takes precedence over a guess from the jar name.
+    </p>
+    <form action="@context.path/admin/updates/mappings" method="POST" class="form-inline">
+      <input type="text" name="pluginId" placeholder="plugin id" class="form-control"/>
+      <input type="text" name="repository" placeholder="owner/repository" class="form-control"/>
+      <input type="submit" value="Add mapping" class="btn btn-default"/>
+    </form>
+    @if(overrides.isEmpty) {
+      <p class="muted">No admin overrides.</p>
+    } else {
+      <table class="table table-bordered" style="margin-top: 10px;">
+        <tr>
+          <th>Plugin</th>
+          <th>Repository</th>
+          <th></th>
+        </tr>
+        @overrides.map { repoOverride =>
+          <tr>
+            <td>@repoOverride.pluginId</td>
+            <td><a href="https://github.com/@repoOverride.fullName">@repoOverride.fullName</a></td>
+            <td>
+              <form action="@context.path/admin/updates/mappings/_delete" method="POST">
+                <input type="hidden" name="pluginId" value="@repoOverride.pluginId"/>
+                <input type="submit" value="Delete" class="btn btn-danger btn-sm"/>
+              </form>
+            </td>
+          </tr>
+        }
+      </table>
+    }
+  }
+}
